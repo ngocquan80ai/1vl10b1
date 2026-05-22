@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học liệu Tương tác: Bài 1 - Đối tượng và Mục tiêu của Vật lí</title>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: {
+                typeset: false,
+                ready: () => {
+                    MathJax.startup.defaultReady();
+                    window.dispatchEvent(new Event('mathjax-ready'));
+                }
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        .animate-fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        [v-cloak] { display: none; }
+        .node-branch { position: relative; }
+        .node-branch::before {
+            content: '';
+            position: absolute;
+            left: -20px;
+            top: 50%;
+            width: 20px;
+            height: 2px;
+            background-color: #cbd5e1;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 p-4 md:p-8 font-sans min-h-screen text-gray-800">
+    <div id="app" v-cloak class="max-w-6xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden p-6 md:p-8 border border-slate-100">
+        
+        <h1 class="text-3xl font-extrabold text-center text-blue-700 mb-2 uppercase tracking-wide">
+            BÀI 1: LÀM QUEN VỚI VẬT LÍ
+        </h1>
+        <p class="text-center text-gray-500 mb-8 font-medium">Yêu cầu 1: Nêu được đối tượng nghiên cứu của Vật lí học và mục tiêu của môn Vật lí — Vật lí 11</p>
+
+        <div class="flex flex-wrap border-b-2 border-blue-200 mb-6 gap-1 bg-slate-50 rounded-t-lg">
+            <button v-for="tab in tabs" :key="tab.id" @click="switchTab(tab.id)"
+                :class="['px-6 py-4 font-bold text-base transition-all duration-300 flex items-center gap-2', 
+                         currentTab === tab.id ? 'bg-blue-600 text-white shadow-md' : 'text-gray-600 hover:bg-blue-100 hover:text-blue-800']">
+                <i :class="tab.icon"></i> {{ tab.name }}
+            </button>
+        </div>
+
+        <div class="min-h-[500px]">
+
+            <div v-show="currentTab === 'tab1'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-blue-800 border-l-4 border-blue-600 pl-3">Trò chơi tương tác: Phân loại thế giới vật chất Vi mô & Vĩ mô</h2>
+                <p class="mb-6 text-gray-700 text-base">Hãy kéo các đối tượng nghiên cứu của Vật lí học ở cột bên phải thả vào đúng vùng không gian bản chất (Thế giới Vi mô hay Thế giới Vĩ mô) ở cột bên trái.</p>
+                
+                <div class="flex flex-col md:flex-row gap-8">
+                    <div class="w-full md:w-1/2 flex flex-col gap-5">
+                        <h3 class="font-bold text-xl border-b-2 border-blue-200 pb-2 text-blue-600">Các miền không gian nghiên cứu</h3>
+                        
+                        <div v-for="zone in conceptZones" :key="zone.id" 
+                             class="p-4 rounded-xl border-2 transition-colors duration-300 bg-slate-50"
+                             :class="getZoneColor(zone)">
+                            <div class="font-bold mb-3 text-base text-gray-800" v-html="zone.title"></div>
+                            
+                            <div class="min-h-[120px] bg-white rounded-lg border-dashed border-2 border-gray-400 p-2 flex flex-col gap-2 justify-center shadow-inner"
+                                 @dragover.prevent @drop="onDrop($event, zone.id)">
+                                 
+                                <div v-if="zone.items.length === 0" class="text-gray-400 text-center italic text-sm py-4">Kéo thẻ và thả vào đây...</div>
+                                
+                                <div v-for="item in zone.items" :key="item.id"
+                                     draggable="true" @dragstart="onDragStart($event, item, zone.id)" @dragend="onDragEnd"
+                                     class="p-3 bg-white shadow-md rounded border border-blue-200 cursor-grab text-left font-medium text-blue-950 hover:bg-blue-50 transition-colors">
+                                    {{ item.text }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="w-full md:w-1/2 flex flex-col gap-5">
+                        <h3 class="font-bold text-xl border-b-2 border-amber-200 pb-2 text-amber-600">Kho đối tượng vật chất (Nguồn)</h3>
+                        
+                        <div class="bg-amber-50 p-6 rounded-xl min-h-[350px] border border-amber-200 shadow-inner"
+                             @dragover.prevent @drop="onDrop($event, 'bank')">
+                            <div class="flex flex-col gap-4 min-h-[250px]">
+                                <div v-if="formulaBank.length === 0" class="text-amber-500 font-bold text-center mt-10">Đã phân loại hết tất cả đối tượng! 🎉</div>
+                                
+                                <div v-for="item in formulaBank" :key="item.id"
+                                     draggable="true" @dragstart="onDragStart($event, item, 'bank')" @dragend="onDragEnd"
+                                     class="p-4 bg-white shadow-md rounded-lg border-l-4 border-orange-500 cursor-grab hover:bg-orange-100 font-medium text-base transition-colors">
+                                    {{ item.text }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab2'" class="animate-fade-in text-lg text-gray-800 leading-relaxed space-y-6">
+                <h2 class="text-2xl font-bold text-blue-800 border-l-4 border-blue-600 pl-3">Kiến thức trọng tâm độc lập</h2>
+                
+                <div class="bg-blue-50 p-6 rounded-lg border border-blue-200 shadow-sm">
+                    <h3 class="text-xl font-bold text-blue-700 mb-3"><i class="fa-solid fa-atom"></i> 1. Đối tượng nghiên cứu của Vật lí học</h3>
+                    <p class="mb-4">Vật lí học tập trung nghiên cứu các dạng vận động của <b>vật chất</b> và <b>năng lượng</b> trong tự nhiên ở mọi quy mô. Bản đồ nghiên cứu của Vật lí được phân nhánh rõ rệt trải dài từ các thang đo nhỏ nhất đến quy mô lớn nhất của Vũ trụ:</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-inner">
+                            <div class="font-bold text-emerald-700 border-b pb-1 mb-2 text-base flex items-center gap-2">
+                                <i class="fa-solid fa-microscope"></i> THẾ GIỚI VI MÔ (MICRO WORLD)
+                            </div>
+                            <ul class="list-disc pl-5 text-sm space-y-1 text-slate-700">
+                                <li>Nghiên cứu cấu trúc siêu nhỏ của vật chất.</li>
+                                <li>Các hạt cơ bản (Quark, Electron, Neutrino...).</li>
+                                <li>Cấu trúc bên trong hạt nhân và nguyên tử.</li>
+                                <li>Sự liên kết phân tử và mạng tinh thể.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg border border-slate-200 shadow-inner">
+                            <div class="font-bold text-indigo-700 border-b pb-1 mb-2 text-base flex items-center gap-2">
+                                <i class="fa-solid fa-globe"></i> THẾ GIỚI VĨ MÔ (MACRO WORLD)
+                            </div>
+                            <ul class="list-disc pl-5 text-sm space-y-1 text-slate-700">
+                                <li>Nghiên cứu các vật thể quy mô thông thường đến khổng lồ.</li>
+                                <li>Chuyển động cơ học của vật thể hằng ngày (ô tô, quả nặng...).</li>
+                                <li>Cấu trúc địa chất các hành tinh (Trái Đất, Mặt Trăng...).</li>
+                                <li>Quy mô thiên văn và vũ trụ (Hệ Mặt Trời, Thiên hà Ngân Hà, các hố đen, sự giãn nở của Vũ trụ).</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-purple-50 p-6 rounded-lg border border-purple-200 shadow-sm">
+                    <h3 class="text-xl font-bold text-purple-700 mb-3"><i class="fa-solid fa-bullseye"></i> 2. Mục tiêu cốt lõi của môn Vật lí</h3>
+                    <p class="mb-3 text-base leading-relaxed">
+                        Mục tiêu cơ bản và tối thượng của Vật lí học là khám phá, mô tả và làm sáng tỏ <b>các quy luật vận động tổng quát nhất</b> chi phối toàn bộ thế giới tự nhiên xung quanh con người. 
+                    </p>
+                    <div class="bg-white p-4 rounded-xl border border-purple-200/60 my-4 text-center text-xl font-semibold text-purple-950 shadow-inner">
+                        $$\text{Vật chất} \longleftrightarrow \text{Năng lượng} \longleftrightarrow \text{Quy luật tổng quát}$$
+                    </div>
+                    <p class="text-base">
+                        Từ việc hiểu rõ các quy luật tổng quát này, Vật lí học tạo nền tảng lý thuyết vững chắc giúp con người dự đoán hiện tượng, làm chủ tự nhiên và thúc đẩy sự bứt phá của các cuộc cách mạng công nghệ kỹ thuật toàn cầu.
+                    </p>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab3'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-2 text-blue-800 border-l-4 border-blue-600 pl-3">Khảo sát tương tác: Thang đo Quy mô Vật chất trong Vũ trụ</h2>
+                <p class="mb-6 text-gray-700 text-base">Kéo thanh trượt bên dưới để thám hiểm dải quy mô từ thế giới vi mô của các hạt cơ bản siêu nhỏ lên tới thế giới vĩ mô khổng lồ của toàn bộ vũ trụ quan sát được.</p>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1 bg-slate-50 p-6 rounded-xl border border-slate-300 shadow-sm flex flex-col justify-center space-y-6">
+                        <h3 class="font-bold text-xl text-gray-800 border-b pb-2"><i class="fa-solid fa-sliders text-blue-600"></i> Thanh chọn thang đo</h3>
+                        
+                        <div>
+                            <label class="flex justify-between font-bold text-base mb-2 text-blue-700">
+                                <span>Cấp độ quy mô:</span>
+                                <span class="bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full font-mono text-sm">Bậc số {{ scaleIndex + 1 }}</span>
+                            </label>
+                            <input type="range" v-model.number="scaleIndex" min="0" :max="universeScales.length - 1" step="1" 
+                                   class="w-full h-3 bg-blue-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                        </div>
+
+                        <div class="bg-blue-100 p-4 rounded-lg border border-blue-300 text-sm font-semibold text-blue-900 space-y-2">
+                            <div class="text-xs uppercase tracking-wider text-blue-950 font-bold border-b border-blue-200 pb-1">Thông số trạng thái:</div>
+                            <div>• Kích thước đại diện: <span class="font-mono font-bold text-blue-700 text-base">{{ currentScale.sizeText }}</span></div>
+                            <div>• Nhóm phân nhánh: <span :class="currentScale.category === 'Vi mô' ? 'text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200' : 'text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200'" class="font-bold">{{ currentScale.category }}</span></div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-gradient-to-br from-slate-900 to-slate-950 text-white p-6 rounded-xl shadow-md flex flex-col justify-between min-h-[380px] border border-slate-800">
+                        <div class="flex justify-between items-start border-b border-slate-800 pb-4">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-widest px-2 py-1 bg-blue-600/30 text-blue-400 border border-blue-500/20 rounded">
+                                    Đối tượng nghiên cứu
+                                </span>
+                                <h3 class="text-2xl font-extrabold mt-2 text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-blue-200">
+                                    {{ currentScale.name }}
+                                </h3>
+                            </div>
+                            <div class="text-4xl text-blue-500/50 p-2">
+                                <i :class="currentScale.icon"></i>
+                            </div>
+                        </div>
+
+                        <div class="my-6 space-y-4">
+                            <p class="text-slate-300 text-base leading-relaxed">
+                                {{ currentScale.description }}
+                            </p>
+                            <div class="p-3 bg-white/5 border border-white/10 rounded-lg text-xs text-slate-400 font-medium">
+                                <span class="text-yellow-400 font-bold"><i class="fa-solid fa-circle-info"></i> Tầm quan trọng Vật lí:</span> {{ currentScale.physicsSignificance }}
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-800/80 pt-4 flex flex-col sm:flex-row justify-between text-xs text-slate-400 gap-2 font-medium">
+                            <div>Mục tiêu nghiên cứu: Khám phá quy luật cấu trúc tương tác</div>
+                            <div class="font-mono text-blue-400">Quy mô vũ trụ thực tế</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-show="currentTab === 'tab4'" class="animate-fade-in">
+                <h2 class="text-2xl font-bold mb-4 text-blue-800 border-l-4 border-blue-600 pl-3">Đánh giá Năng lực: Trắc nghiệm bẫy tư duy 4 lựa chọn</h2>
+                
+                <div class="flex flex-col gap-8">
+                    <div v-for="(q, qIndex) in quizData" :key="q.id" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                        <div class="flex justify-between items-center border-b pb-3 mb-4">
+                            <span class="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-full">Câu số {{ qIndex + 1 }}</span>
+                            <span class="px-3 py-1 bg-purple-100 text-purple-800 text-xs font-bold rounded-full">Mức độ: {{ q.level }}</span>
+                        </div>
+                        
+                        <p class="text-lg font-bold mb-4 text-slate-800 leading-snug" v-html="q.question"></p>
+                        
+                        <div class="flex flex-col gap-3">
+                            <div v-for="option in q.options" :key="option.id"
+                                 @click="selectOption(q, option)"
+                                 :class="['p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 text-base', getOptionClass(q, option)]">
+                                <span class="font-bold mr-3 bg-white px-2 py-1 rounded shadow-sm">{{ option.id }}</span> 
+                                <span v-html="option.text"></span>
+                            </div>
+                        </div>
+
+                        <div v-if="q.selectedOption" 
+                             :class="['mt-4 p-5 rounded-lg border-l-4 animate-fade-in text-base shadow-inner', 
+                                      q.selectedOption.isCorrect ? 'bg-green-50 border-green-500 text-green-900' : 'bg-orange-50 border-orange-500 text-orange-900']">
+                            <h4 class="font-bold mb-1">
+                                {{ q.selectedOption.isCorrect ? '🎉 Lập luận khoa học chính xác:' : '💡 Tháo gỡ góc nghẽn tư duy sai lầm:' }}
+                            </h4>
+                            <p v-html="q.selectedOption.feedback"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const app = Vue.createApp({
+            data() {
+                return {
+                    tabs: [
+                        { id: 'tab1', name: '1. Khởi động (Kéo thả)', icon: 'fa-solid fa-gamepad' },
+                        { id: 'tab2', name: '2. Lý thuyết cốt lõi', icon: 'fa-solid fa-book-open' },
+                        { id: 'tab3', name: '3. Mô phỏng tương tác', icon: 'fa-solid fa-circle-nodes' },
+                        { id: 'tab4', name: '4. Đánh giá năng lực', icon: 'fa-solid fa-user-check' }
+                    ],
+                    currentTab: 'tab1',
+
+                    draggedItem: null,
+                    sourceZone: null,
+                    conceptZones: [
+                        { id: 'vi_mo', title: 'Phân nhánh thế giới <b>Vi mô (Micro)</b>', items: [] },
+                        { id: 'vi_mo_macro', title: 'Phân nhánh thế giới <b>Vĩ mô (Macro)</b>', items: [] }
+                    ],
+                    formulaBank: [
+                        { id: 'i1', text: 'Hạt Quark cơ bản cấu tạo nên các nucleon bên trong lõi hạt nhân.', matchId: 'vi_mo' },
+                        { id: 'i2', text: 'Quỹ đạo chuyển động của các hành tinh bao quanh Mặt Trời.', matchId: 'vi_mo_macro' },
+                        { id: 'i3', text: 'Sự tương tác liên kết tĩnh điện giữa vỏ electron và hạt nhân nguyên tử.', matchId: 'vi_mo' },
+                        { id: 'i4', text: 'Cấu trúc xoắn khổng lồ của các thiên hà và sự giãn nở của Vũ trụ.', matchId: 'vi_mo_macro' },
+                        { id: 'i5', text: 'Mạng liên kết phân tử hydro và oxy tạo thành cấu trúc giọt nước.', matchId: 'vi_mo' },
+                        { id: 'i6', text: 'Sự rơi tự do và chuyển động ném xiên của các vật thể trong đời sống.', matchId: 'vi_mo_macro' }
+                    ],
+
+                    scaleIndex: 0,
+                    isChartScheduled: false,
+                    universeScales: [
+                        { name: 'Hạt hạ nguyên tử (Quark / Hạt cơ bản)', sizeText: '10⁻¹⁵ m', category: 'Vi mô', icon: 'fa-solid fa-circle-dot', description: 'Đây là thế giới siêu vi mô, quy mô của các hạt cơ bản cấu tạo nên vật chất. Ở dải quy mô này, các quy luật cơ học cổ điển hoàn toàn thất bại và nhường chỗ cho lực tương tác mạnh, tương tác yếu.', physicsSignificance: 'Vật lí hạt cơ bản nghiên cứu vùng này nhằm tìm ra bản chất sâu thẳm nhất của khối lượng và vật chất.' },
+                        { name: 'Kích thước Hạt nhân và Nguyên tử', sizeText: '10⁻¹⁰ m', category: 'Vi mô', icon: 'fa-solid fa-atom', description: 'Nguyên tử bao gồm hạt nhân mang điện dương ở trung tâm và các đám mây electron quay xung quanh. Khoảng không gian bên trong nguyên tử phần lớn là trống rỗng.', physicsSignificance: 'Mô hình nguyên tử giúp giải thích toàn bộ cấu trúc bảng tuần hoàn hóa học và sự phát xạ quang phổ của vật chất.' },
+                        { name: 'Cấu trúc Liên kết Phân tử', sizeText: '10⁻⁹ m', category: 'Vi mô', icon: 'fa-solid fa-dna', description: 'Sự kết hợp của nhiều nguyên tử thông qua các liên kết hóa học sinh ra phân tử (ví dụ: Phân tử nước, cấu trúc chuỗi DNA sinh học).', physicsSignificance: 'Vật lí chất ngưng tụ nghiên cứu quy mô này để chế tạo các siêu vật liệu mới, hạt nano thế hệ mới.' },
+                        { name: 'Vật thể hằng ngày (Quy mô con người)', sizeText: '10⁰ m (1 mét)', category: 'Vĩ mô', icon: 'fa-solid fa-child', description: 'Kích thước quen thuộc của thế giới xung quanh con người, từ chiếc thước kẻ, quả táo đến chuyển động tịnh tiến của ô tô, xe máy.', physicsSignificance: 'Đây là cái nôi ra đời của Cơ học cổ điển Newton, Nhiệt động lực học và Điện từ học cổ điển.' },
+                        { name: 'Hành tinh (Trái Đất / Thiên thể)', sizeText: '10⁷ m', category: 'Vĩ mô', icon: 'fa-solid fa-earth-americas', description: 'Quy mô của các thiên thể, hành tinh lớn có lực hấp dẫn nội tại khổng lồ tự nén kết cấu thành hình gần cầu.', physicsSignificance: 'Vật lí thiên văn địa cầu nghiên cứu từ trường Trái Đất, quy luật khí quyển và gia tốc trọng trường rơi tự do.' },
+                        { name: 'Hệ Mặt Trời (Hệ hành tinh)', sizeText: '10¹² m', category: 'Vĩ mô', icon: 'fa-solid fa-sun', description: 'Gồm Mặt Trời ở trung tâm và hệ các hành tinh (Trái Đất, Hỏa Tinh, Mộc Tinh...) quay xung quanh tuân theo lực hút hấp dẫn xuyên không gian.', physicsSignificance: 'Kiểm chứng hoàn hảo cho các định luật Kepler và định luật vạn vật hấp dẫn của Newton.' },
+                        { name: 'Thiên hà Ngân Hà (Milky Way)', sizeText: '10²¹ m', category: 'Vĩ mô', icon: 'fa-solid fa-hurricane', description: 'Một cấu trúc đĩa xoắn ốc khổng lồ chứa hàng trăm tỷ hệ ngôi sao và hệ mặt trời quay xung quanh một siêu hố đen trung tâm.', physicsSignificance: 'Nghiên cứu động lực học thiên hà giúp phát hiện ra sự tồn tại ngầm của Vật chất tối trong vũ trụ.' },
+                        { name: 'Vũ trụ quan sát được', sizeText: '10²⁶ m', category: 'Vĩ mô', icon: 'fa-solid fa-infinity', description: 'Toàn bộ mạng lưới mạng nhện vũ trụ chứa hàng trăm tỷ thiên hà đang chuyển động dạt ra xa nhau liên tục.', physicsSignificance: 'Vũ trụ học Einstein sử dụng thuyết tương đối rộng để giải thích hằng số Hubble và nguồn gốc vụ nổ lớn Big Bang.' }
+                    ],
+
+                    quizData: [
+                        {
+                            id: 1, level: 'Nhận biết',
+                            question: 'Nhận định nào sau đây nêu đúng và đầy đủ nhất về đối tượng nghiên cứu cốt lõi của khoa học Vật lí học?',
+                            options: [
+                                { id: 'A', text: 'Chỉ nghiên cứu về sự sinh trưởng, cấu trúc tế bào và sự tiến hóa sinh học của các loài sinh vật.', isCorrect: false, feedback: '<b>Sai mô hình bộ môn:</b> Đây là đối tượng nghiên cứu chính của Sinh học, không thuộc phạm vi cốt lõi của Vật lí học.' },
+                                { id: 'B', text: 'Nghiên cứu về các dạng vận động của vật chất và năng lượng trong tự nhiên ở mọi quy mô từ vi mô đến vĩ mô.', isCorrect: true, feedback: '<b>Chính xác tuyệt đối!</b> Vật lí học có đối tượng bao quát rộng lớn nhất, tập trung nghiên cứu tất cả các dạng vận động của vật chất (cơ, nhiệt, điện, từ, quang, hạt nhân) và năng lượng đi kèm trên mọi nấc thang quy mô.' },
+                                { id: 'C', text: 'Chỉ nghiên cứu về sự thay đổi thành phần hóa học, sự kết hợp phân tử cấu tạo nên chất mới.', isCorrect: false, feedback: '<b>Nhầm lẫn ranh giới khoa học:</b> Sự biến đổi chất này thuộc phạm vi nghiên cứu của Hóa học. Vật lí nghiên cứu các cấu trúc nền tảng và tương tác năng lượng sinh ra vận động.' },
+                                { id: 'D', text: 'Nghiên cứu các quy luật phát triển kinh tế xã hội, lịch sử văn hóa của các cộng đồng người.', isCorrect: false, feedback: '<b>Sai lệch hoàn toàn khoa học:</b> Đây thuộc phạm vi nghiên cứu của Khoa học xã hội và nhân văn, không thuộc Khoa học tự nhiên.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 2, level: 'Thông hiểu',
+                            question: 'Mục tiêu cốt lõi và tối thượng của môn Vật lí học hướng đến trong việc tìm hiểu thế giới tự nhiên là gì?',
+                            options: [
+                                { id: 'A', text: 'Tìm cách chế tạo ra các công cụ kỹ thuật mà không cần quan tâm đến quy luật vận hành của tự nhiên.', isCorrect: false, feedback: '<b>Sai phương pháp lý luận:</b> Công nghệ kỹ thuật chỉ có thể phát triển bền vững khi dựa trên sự hiểu biết sâu sắc về các quy luật tự nhiên, không thể chế tạo mò mẫm vô căn cứ.' },
+                                { id: 'B', text: 'Phân loại thủ công tên gọi của tất cả các loài thực vật và khoáng vật trên Trái Đất.', isCorrect: false, feedback: '<b>Nhầm sang khoa học phân loại:</b> Đây là nhiệm vụ của Sinh học phân loại và Địa chất học miêu tả, không phải mục tiêu tổng quát của Vật lí.' },
+                                { id: 'C', text: 'Khám phá ra các quy luật vận động tổng quát nhất chi phối toàn bộ thế giới tự nhiên xung quanh con người.', isCorrect: true, feedback: '<b>Rất xuất sắc!</b> Mục tiêu tối thượng của Vật lí là đơn giản hóa thế giới phức tạp bằng cách tìm ra các nguyên lý, quy luật tổng quát nhất (như định luật hấp dẫn, bảo toàn năng lượng) chi phối mọi hiện tượng.' },
+                                { id: 'D', text: 'Chứng minh rằng thế giới tự nhiên vận động ngẫu nhiên, hỗn độn và không tuân theo bất kỳ một quy luật nào.', isCorrect: false, feedback: '<b>Ngộ nhận triết học sai lầm:</b> Ngược lại hoàn toàn, Vật lí chứng minh thế giới tự nhiên vận động vô cùng tuần hoàn, nhất quán và tuân thủ chặt chẽ các quy luật toán lý.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 3, level: 'Vận dụng',
+                            question: 'Khi phân tích ranh giới giữa hai phân nhánh nghiên cứu, đối tượng nào sau đây được xếp vào thế giới <b>Vi mô (Micro world)</b> của Vật lí học?',
+                            options: [
+                                { id: 'A', text: 'Chuyển động quỹ đạo elip của các hành tinh trong Hệ Mặt Trời quanh tâm Mặt Trăng.', isCorrect: false, feedback: '<b>Sai quy mô vĩ mô và sai kiến thức thiên văn:</b> Các hành tinh thuộc thế giới vĩ mô khổng lồ, và chúng quay quanh Mặt Trời chứ không quay quanh Mặt Trăng.' },
+                                { id: 'B', text: 'Hành trình di chuyển chuyển động thẳng biến đổi đều của một đoàn tàu hỏa chạy trên đường ray.', isCorrect: false, feedback: '<b>Nhầm thang đo vĩ mô thông thường:</b> Đoàn tàu là vật thể hằng ngày có kích thước lớn, thuộc phạm vi cơ học vĩ mô cổ điển.' },
+                                { id: 'C', text: 'Cấu trúc phân nhánh của các thiên hà xoắn ốc khổng lồ chứa hàng triệu ngôi sao.', isCorrect: false, feedback: '<b>Nhầm sang thang đo siêu vĩ mô:</b> Thiên hà là cấu trúc vĩ mô ở quy mô thiên văn, lớn hơn thế giới con người hàng tỷ tỷ lần.' },
+                                { id: 'D', text: 'Cấu trúc bên trong của hạt nhân nguyên tử gồm các hạt proton và neutron liên kết với nhau.', isCorrect: true, feedback: '<b>Xử lý phân loại rất tốt!</b> Thế giới vi mô là miền không gian siêu nhỏ (thường nhỏ hơn nguyên tử $10^{-10}$ m) mà mắt thường không thấy được, hạt nhân nguyên tử là ví dụ điển hình.' }
+                            ],
+                            selectedOption: null
+                        },
+                        {
+                            id: 4, level: 'Vận dụng cao',
+                            question: 'Sự phát triển các quy luật tổng quát của Vật lí học có mối quan hệ tương hỗ như thế nào đối với các cuộc cách mạng công nghệ kỹ thuật trong lịch sử nhân loại?',
+                            options: [
+                                { id: 'A', text: 'Vật lí học hoàn toàn độc lập và không có bất kỳ một ảnh hưởng nào đến sự phát triển của công nghệ.', isCorrect: false, feedback: '<b>Phủ nhận thực tế lịch sử:</b> Mọi cuộc cách mạng công nghiệp lớn đều khởi nguồn trực tiếp từ các phát hiện đại tài của Vật lí học.' },
+                                { id: 'B', text: 'Các nghiên cứu Vật lí học luôn đi sau và chỉ có nhiệm vụ giải thích các máy móc đã được chế tạo sẵn từ trước.', isCorrect: false, feedback: '<b>Sai tiến trình khoa học:</b> Thuyết nhiệt động lực học mở đường cho động cơ hơi nước, thuyết điện từ mở đường cho máy phát điện, vật lí lý thuyết luôn đi trước định hình công nghệ.' },
+                                { id: 'C', text: 'Các phát hiện về quy luật vật lí mở đường và tạo bứt phá cho các cuộc cách mạng công nghiệp, ngược lại công nghệ lại tạo ra dụng cụ giúp Vật lí nghiên cứu sâu hơn.', isCorrect: true, feedback: '<b>Tư duy triết học vật lí xuất sắc!</b> Mối quan hệ giữa Vật lí và công nghệ là mối quan hệ biện chứng song hành: Vật lí tạo ra lý thuyết cốt lõi khai sinh công nghệ mới, công nghệ lại cung cấp các thiết bị đo lường tinh vi (như kính hiển vi quét, máy gia tốc) giúp Vật lí tiến sâu vào các thang đo mới.' },
+                                { id: 'D', text: 'Vật lí học chỉ thúc đẩy các ngành khoa học lý thuyết phát triển, còn kỹ thuật thực tiễn đời sống bị kìm hãm.', isCorrect: false, feedback: '<b>Ngộ nhận tác hại vô lý:</b> Vật lí giải phóng sức lao động con người (điện thoại, internet, tàu điện ngầm), thúc đẩy nâng cao toàn diện chất lượng sống kỹ thuật.' }
+                            ],
+                            selectedOption: null
+                        }
+                    ]
+                }
+            },
+
+            computed: {
+                currentScale() {
+                    return this.universeScales[this.scaleIndex];
+                }
+            },
+
+            watch: {
+                scaleIndex() {
+                    this.triggerMathJax();
+                }
+            },
+
+            mounted() {
+                window.addEventListener('mathjax-ready', this.triggerMathJax);
+                this.triggerMathJax();
+            },
+
+            beforeUnmount() {
+                window.removeEventListener('mathjax-ready', this.triggerMathJax);
+            },
+
+            methods: {
+                switchTab(tabId) {
+                    this.currentTab = tabId;
+                    this.triggerMathJax();
+                },
+
+                triggerMathJax() {
+                    this.$nextTick(() => {
+                        const root = document.getElementById('app');
+                        if (window.MathJax && MathJax.typesetPromise && root) {
+                            MathJax.typesetClear([root]);
+                            MathJax.typesetPromise([root]).catch((err) => console.warn('MathJax Error:', err));
+                        }
+                    });
+                },
+
+                onDragStart(event, item, source) {
+                    this.draggedItem = item;
+                    this.sourceZone = source;
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', item.id);
+                },
+
+                onDragEnd() {
+                    this.draggedItem = null;
+                    this.sourceZone = null;
+                },
+                
+                onDrop(event, targetZone) {
+                    if (!this.draggedItem) return;
+
+                    if (this.sourceZone === 'bank') {
+                        this.formulaBank = this.formulaBank.filter(i => i.id !== this.draggedItem.id);
+                    } else {
+                        const zone = this.conceptZones.find(z => z.id === this.sourceZone);
+                        if (zone) zone.items = zone.items.filter(i => i.id !== this.draggedItem.id);
+                    }
+
+                    if (targetZone === 'bank') {
+                        this.formulaBank.push(this.draggedItem);
+                    } else {
+                        const zone = this.conceptZones.find(z => z.id === targetZone);
+                        if (zone) zone.items.push(this.draggedItem);
+                    }
+
+                    this.draggedItem = null;
+                    this.sourceZone = null;
+                    this.triggerMathJax();
+                },
+
+                getZoneColor(zone) {
+                    if (zone.items.length === 0) return 'border-gray-300 bg-slate-50';
+                    const isAllCorrect = zone.items.every(item => item.matchId === zone.id);
+                    return isAllCorrect ? 'bg-green-100 border-green-500 text-green-950' : 'bg-red-100 border-red-500 text-red-950';
+                },
+
+                selectOption(question, option) {
+                    question.selectedOption = option;
+                    this.triggerMathJax(); 
+                },
+
+                getOptionClass(question, option) {
+                    if (!question.selectedOption) return 'bg-slate-50 border-gray-200 hover:border-blue-400 hover:bg-blue-50';
+                    if (question.selectedOption.id === option.id) {
+                        return option.isCorrect ? 'bg-green-100 border-green-600 text-green-900 shadow-md font-medium' : 'bg-red-100 border-red-600 text-red-900 shadow-md font-medium';
+                    }
+                    return 'bg-slate-50 border-gray-200 opacity-50';
+                }
+            }
+        });
+
+        app.mount('#app');
+    </script>
+</body>
+</html>
